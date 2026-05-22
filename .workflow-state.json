@@ -1,0 +1,36 @@
+{
+  "current_phase": 0,
+  "phase_status": {
+    "1": "pending",
+    "2": "pending",
+    "3": "pending",
+    "4": "pending",
+    "5": "pending"
+  },
+  "gate_results": {
+    "1": null,
+    "2": null,
+    "3": null,
+    "4": null,
+    "5": null
+  },
+  "artifacts_written": {
+    "1": [],
+    "2": [],
+    "3": [],
+    "4": [],
+    "5": []
+  },
+  "retry_counts": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+  },
+  "codebase_path": null,
+  "project_name": null,
+  "started_at": null,
+  "last_updated": null,
+  "notes": []
+}
