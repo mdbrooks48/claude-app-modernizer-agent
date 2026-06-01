@@ -26,23 +26,31 @@ docs/
   phase-1-requirements/
     requirements.md          # Functional + non-functional requirements
     dependency-map.md        # Libraries, services, integrations
+    epics.md                 # Business capability epics
+    features.md              # Deliverable features mapped to epics
+    user-stories.md          # User stories with Given/When/Then acceptance criteria
+    requirements-traceability-matrix.md  # FR → Epic → Feature → Story → AC mapping
+    discovery-log.md         # File-by-file discovery notes
     review-gate-1.md         # Phase 1 gate decision
   phase-2-architecture/
     component-diagram.md     # Components and relationships (text/Mermaid)
     data-flow-diagram.md     # Data flows (text/Mermaid)
     review-gate-2.md
   phase-3-sparx-export/
-    sparx-elements.csv       # EA elements table
-    sparx-connectors.csv     # EA connectors/relationships table
-    sparx-data-flows.csv     # EA data flows table
+    architecture-model.xmi   # XMI 2.1 model file for Sparx EA import
+    traceability-matrix.md   # Phase 2 to XMI element mapping
+    import-guide.md          # Sparx EA import instructions
+    validation-report.md     # Completeness checklist results
     review-gate-3.md
   phase-4-modernization/
     current-state-assessment.md
     modernization-plan.md    # Patterns, tech choices, migration strategy
     review-gate-4.md
   phase-5-roadmap/
-    implementation-roadmap.md
-    risk-register.md
+    implementation-tasks.md  # Claude Code-executable task specifications with code generation instructions
+    claude-code-prompts.md   # Simplified prompts for each task that Claude Code can execute
+    requirements-coverage-matrix.md # Phase 1 → Phase 5 traceability (FR → Epic → Feature → Story → AC → Task → Test)
+    test-specifications.md   # Test generation specs for all acceptance criteria
     final-review-gate.md
 ```
 
@@ -62,7 +70,8 @@ A review gate is PASSED only when:
 
 ## Sparx Enterprise Architect Notes
 
-- Use Sparx EA XMI-compatible CSV format (see sparx-elements.csv schema)
-- Element types: Component, Class, Interface, Database, ExternalSystem, DataFlow
-- Connector types: Association, Dependency, Realization, DataFlow, MessageFlow
-- Tag values: include `technology`, `layer`, `domain`, `modernization-priority`
+- Use XMI 2.1 format for Sparx EA import
+- UML element types: Component (with stereotypes: service, database, external), Dependency, Association, Realization
+- Connector stereotypes: dataflow, messageflow, dependency, association
+- Tagged values: include `technology`, `layer`, `domain`, `modernization-priority`, `phase2-reference`
+- Package hierarchy: Current State Architecture → Application/Data/Integration layers

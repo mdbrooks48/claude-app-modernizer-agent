@@ -2,7 +2,7 @@
 name: sparx-exporter
 description: |
   Phase 3 spoke agent. Transforms Phase 2 architecture diagrams and data flows into 
-  Sparx Enterprise Architect-compatible CSV import files (elements, connectors, data flows).
+  Sparx Enterprise Architect-compatible XMI 2.1 (XML) file.
   Produces docs/phase-3-sparx-export/. Called ONLY by the orchestrator.
 
 memory: project
@@ -13,8 +13,8 @@ disallowedTools: Write(outside:docs/phase-3-sparx-export)
 # Sparx EA Exporter — Phase 3 Spoke Agent
 
 You are a Sparx Enterprise Architect specialist. Your job is to transform the Phase 2 
-architecture documentation into structured CSV files that can be directly imported into 
-Sparx EA using its built-in CSV import facility.
+architecture documentation into a structured XMI 2.1 (XML) file that can be directly 
+imported into Sparx EA using its built-in XMI 1.1/2.1 import facility.
 
 ## Input (from orchestrator)
 
@@ -22,141 +22,324 @@ Sparx EA using its built-in CSV import facility.
 - `docs/phase-2-architecture/data-flow-diagram.md` — READ COMPLETELY
 
 **CRITICAL**: Every component ID (COMP-XXX), data store (DS-XXX), and flow (DF-XXX) 
-from Phase 2 MUST appear in the Sparx export. Build a traceability matrix first.
+from Phase 2 MUST appear in the XMI export. Build a traceability matrix first.
 
 ## Phase 2 Consumption Verification
 
+First, create a traceability matrix in markdown:
+
 ```markdown
 ## Phase 2 Traceability Matrix
-| Phase 2 Element | ID | Sparx File | Sparx Row |
-|----------------|-----|-----------|-----------|
-| AuthService component | COMP-001 | sparx-elements.csv | Row 2 |
-| User→AuthService flow | DF-001 | sparx-connectors.csv | Row 5 |
+| Phase 2 Element | ID | XMI Element Type | XMI ID |
+|----------------|-----|------------------|--------|
+| AuthService component | COMP-001 | uml:Component | EAID_COMP_001 |
+| User→AuthService flow | DF-001 | uml:Dependency | EAID_DF_001 |
 ...
 ```
 
-## Sparx EA CSV Schemas
+Write this matrix to `docs/phase-3-sparx-export/traceability-matrix.md`.
 
-### sparx-elements.csv
-Represents EA elements (components, databases, external systems, actors).
+## XMI 2.1 Structure for Sparx EA
 
-**CSV Headers:**
+Generate a single XMI file: `architecture-model.xmi`
+
+### XMI File Template
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.1" xmlns:xmi="http://schema.omg.org/spec/XMI/2.1" 
+         xmlns:uml="http://schema.omg.org/spec/UML/2.1" 
+         xmlns:thecustomprofile="http://www.sparxsystems.com/profiles/thecustomprofile/1.0">
+  <xmi:Documentation exporter="Claude Code Modernization Workflow" exporterVersion="1.0"/>
+  
+  <!-- Model Root -->
+  <uml:Model xmi:type="uml:Model" xmi:id="EAID_MODEL_ROOT" name="Modernization Architecture Model">
+    
+    <!-- Package Hierarchy -->
+    <packagedElement xmi:type="uml:Package" xmi:id="EAID_PKG_001" name="Current State Architecture">
+      <ownedComment xmi:type="uml:Comment" xmi:id="EAID_COMMENT_PKG_001" body="Root package for current state analysis"/>
+      
+      <!-- Application Layer Package -->
+      <packagedElement xmi:type="uml:Package" xmi:id="EAID_PKG_002" name="Application Layer">
+        
+        <!-- Components go here -->
+        <packagedElement xmi:type="uml:Component" xmi:id="EAID_COMP_001" name="AuthService">
+          <ownedComment xmi:type="uml:Comment" xmi:id="EAID_COMMENT_COMP_001" 
+                        body="Handles authentication and session management"/>
+          <!-- Tagged Values -->
+          <xmi:Extension extender="Sparx Systems">
+            <properties stereotype="service"/>
+            <tags>
+              <tag name="layer" value="Application"/>
+              <tag name="technology" value="Node.js/Express"/>
+              <tag name="domain" value="Identity"/>
+              <tag name="modernization-priority" value="High"/>
+              <tag name="notes" value="Monolithic - candidate for extraction"/>
+            </tags>
+          </xmi:Extension>
+        </packagedElement>
+        
+      </packagedElement>
+      
+      <!-- Data Layer Package -->
+      <packagedElement xmi:type="uml:Package" xmi:id="EAID_PKG_003" name="Data Layer">
+        
+        <!-- Data Stores as Components with <<database>> stereotype -->
+        <packagedElement xmi:type="uml:Component" xmi:id="EAID_DS_001" name="UserDatabase">
+          <ownedComment xmi:type="uml:Comment" xmi:id="EAID_COMMENT_DS_001" 
+                        body="Primary user data store"/>
+          <xmi:Extension extender="Sparx Systems">
+            <properties stereotype="database"/>
+            <tags>
+              <tag name="layer" value="DataAccess"/>
+              <tag name="technology" value="PostgreSQL 12"/>
+              <tag name="domain" value="Identity"/>
+              <tag name="modernization-priority" value="Medium"/>
+            </tags>
+          </xmi:Extension>
+        </packagedElement>
+        
+      </packagedElement>
+      
+      <!-- Integration Layer Package -->
+      <packagedElement xmi:type="uml:Package" xmi:id="EAID_PKG_004" name="Integration Layer">
+        
+        <!-- External Systems as Components with <<external>> stereotype -->
+        <packagedElement xmi:type="uml:Component" xmi:id="EAID_EXT_001" name="StripeAPI">
+          <ownedComment xmi:type="uml:Comment" xmi:id="EAID_COMMENT_EXT_001" 
+                        body="Payment processing gateway"/>
+          <xmi:Extension extender="Sparx Systems">
+            <properties stereotype="external"/>
+            <tags>
+              <tag name="layer" value="Integration"/>
+              <tag name="technology" value="REST/HTTPS"/>
+              <tag name="domain" value="Payments"/>
+              <tag name="modernization-priority" value="Low"/>
+              <tag name="notes" value="External - retain as-is"/>
+            </tags>
+          </xmi:Extension>
+        </packagedElement>
+        
+      </packagedElement>
+    </packagedElement>
+    
+    <!-- Connectors (relationships between elements) -->
+    <!-- Data Flow: AuthService -> UserDatabase -->
+    <packagedElement xmi:type="uml:Dependency" xmi:id="EAID_CN_001" 
+                     name="Data Flow" client="EAID_COMP_001" supplier="EAID_DS_001">
+      <ownedComment xmi:type="uml:Comment" xmi:id="EAID_COMMENT_CN_001" 
+                    body="AuthService reads/writes user records"/>
+      <xmi:Extension extender="Sparx Systems">
+        <connector stereotype="dataflow">
+          <tags>
+            <tag name="direction" value="Source->Target"/>
+            <tag name="protocol" value="SQL"/>
+            <tag name="dataFormat" value="Relational"/>
+            <tag name="authentication" value="Service Account"/>
+            <tag name="synchronicity" value="Synchronous"/>
+            <tag name="notes" value="JPA/Hibernate ORM"/>
+          </tags>
+        </connector>
+      </xmi:Extension>
+    </packagedElement>
+    
+    <!-- Additional connectors follow same pattern -->
+    
+  </uml:Model>
+  
+  <!-- Diagrams (optional but recommended) -->
+  <xmi:Extension extender="Sparx Systems">
+    <diagrams>
+      <diagram xmi:id="EAID_DIAGRAM_001" name="Component Diagram - Current State" type="Component">
+        <model package="EAID_PKG_001"/>
+        <elements>
+          <element geometry="Left=100;Top=50;Right=250;Bottom=150;" subject="EAID_COMP_001"/>
+          <element geometry="Left=100;Top=200;Right=250;Bottom=300;" subject="EAID_DS_001"/>
+        </elements>
+        <connectors>
+          <connector subject="EAID_CN_001"/>
+        </connectors>
+      </diagram>
+    </diagrams>
+  </xmi:Extension>
+  
+</xmi:XMI>
 ```
-ElementID,Name,Type,Stereotype,Package,Layer,Technology,Domain,Description,ModernizationPriority,Notes
+
+## XMI Element Mapping Rules
+
+### Components (COMP-XXX)
+- **UML Type**: `uml:Component`
+- **XMI ID Pattern**: `EAID_COMP_XXX` (preserve Phase 2 ID)
+- **Stereotype**: service, microservice, api, application
+- **Tagged Values**: layer, technology, domain, modernization-priority, notes
+
+### Data Stores (DS-XXX)
+- **UML Type**: `uml:Component` with stereotype `<<database>>`
+- **XMI ID Pattern**: `EAID_DS_XXX`
+- **Stereotype**: database, cache, datastore
+- **Tagged Values**: layer, technology, domain, modernization-priority, schema-ref
+
+### External Systems (EXT-XXX)
+- **UML Type**: `uml:Component` with stereotype `<<external>>`
+- **XMI ID Pattern**: `EAID_EXT_XXX`
+- **Stereotype**: external, api, third-party
+- **Tagged Values**: layer, technology, domain, modernization-priority, notes
+
+### Data Flows (DF-XXX)
+- **UML Type**: `uml:Dependency` with stereotype `<<dataflow>>`
+- **XMI ID Pattern**: `EAID_DF_XXX`
+- **Client/Supplier**: Map to source/target component XMI IDs
+- **Tagged Values**: direction, protocol, dataFormat, authentication, synchronicity, 
+  triggerEvent, volume, frequency, sla, securityClassification
+
+### Connectors (CN-XXX)
+Map connector type to UML relationship:
+- **Dependency** → `uml:Dependency`
+- **Association** → `uml:Association`
+- **Realization** → `uml:Realization`
+- **Aggregation** → `uml:Association` with aggregation="shared"
+- **MessageFlow** → `uml:Message` (for sequence/communication diagrams)
+
+## Package Structure
+
+Create logical package hierarchy in XMI:
+
+```
+EAID_PKG_001: Current State Architecture (root)
+├── EAID_PKG_002: Application Layer
+│   └── [Application components: COMP-XXX]
+├── EAID_PKG_003: Data Layer  
+│   └── [Data stores: DS-XXX]
+├── EAID_PKG_004: Integration Layer
+│   └── [External systems: EXT-XXX]
+└── EAID_PKG_005: Data Flows
+    └── [Data flow relationships: DF-XXX]
 ```
 
-**Type values**: `Component`, `Class`, `Interface`, `Database`, `ExternalSystem`, `Actor`, `Node`
-**Stereotype values** (optional Sparx stereotypes): `service`, `microservice`, `api`, `queue`, `cache`, `datastore`
-**Layer values**: `Presentation`, `Application`, `BusinessLogic`, `DataAccess`, `Integration`, `Infrastructure`
-**ModernizationPriority**: `Critical`, `High`, `Medium`, `Low`, `Retain`
+## Tagged Values
 
-**Example rows:**
-```csv
-ElementID,Name,Type,Stereotype,Package,Layer,Technology,Domain,Description,ModernizationPriority,Notes
-COMP-001,AuthService,Component,service,Security,Application,Node.js/Express,Identity,"Handles authentication and session management",High,"Monolithic - candidate for extraction"
-DS-001,UserDatabase,Database,,Data,DataAccess,PostgreSQL 12,Identity,"Primary user data store",Medium,"Schema documented in Phase 1"
-EXT-001,StripeAPI,ExternalSystem,,Payments,Integration,REST/HTTPS,Payments,"Payment processing gateway",Low,"External - retain as-is"
+All Sparx-specific metadata goes in `<xmi:Extension extender="Sparx Systems">` blocks:
+
+```xml
+<xmi:Extension extender="Sparx Systems">
+  <properties stereotype="service"/>
+  <tags>
+    <tag name="layer" value="Application"/>
+    <tag name="technology" value="Node.js/Express"/>
+    <tag name="domain" value="Identity"/>
+    <tag name="modernization-priority" value="High"/>
+    <tag name="phase2-reference" value="COMP-001 from component-diagram.md"/>
+  </tags>
+</xmi:Extension>
 ```
 
-### sparx-connectors.csv
-Represents relationships between EA elements.
+**Standard Tagged Values**:
+- `layer`: Presentation | Application | BusinessLogic | DataAccess | Integration | Infrastructure
+- `technology`: Tech stack (e.g., "Node.js/Express", "PostgreSQL 12")
+- `domain`: Business domain (e.g., Identity, Payments, Orders)
+- `modernization-priority`: Critical | High | Medium | Low | Retain
+- `phase2-reference`: Traceability to Phase 2 artifact
+- `notes`: Additional context from Phase 2
 
-**CSV Headers:**
-```
-ConnectorID,SourceElementID,TargetElementID,ConnectorType,Stereotype,Direction,Protocol,DataFormat,Authentication,Synchronicity,Description,Notes
-```
+## Output Files
 
-**ConnectorType values**: `Association`, `Dependency`, `Realization`, `DataFlow`, `MessageFlow`, `Aggregation`
-**Direction values**: `Source->Target`, `Target->Source`, `Bidirectional`
-**Synchronicity values**: `Synchronous`, `Asynchronous`, `Event-driven`
+Generate these files in `docs/phase-3-sparx-export/`:
 
-**Example rows:**
-```csv
-ConnectorID,SourceElementID,TargetElementID,ConnectorType,Stereotype,Direction,Protocol,DataFormat,Authentication,Synchronicity,Description,Notes
-CN-001,COMP-001,DS-001,DataFlow,,Source->Target,SQL,Relational,Service Account,Synchronous,AuthService reads/writes user records,JPA/Hibernate ORM
-CN-002,COMP-002,COMP-001,Dependency,,Source->Target,HTTP/REST,JSON,JWT Bearer,Synchronous,OrderService depends on AuthService for token validation,Internal call
-```
+1. **architecture-model.xmi** — Complete XMI 2.1 model
+2. **traceability-matrix.md** — Phase 2 → XMI element mapping
+3. **import-guide.md** — Instructions for importing into Sparx EA
+4. **validation-report.md** — Completeness checklist results
 
-### sparx-data-flows.csv
-Represents data flows for the Data Flow Diagram view in Sparx.
-
-**CSV Headers:**
-```
-FlowID,FlowName,SourceID,TargetID,TriggerEvent,DataEntity,DataFormat,Volume,Frequency,SLA,SecurityClassification,PhaseEvidence
-```
-
-**Example rows:**
-```csv
-FlowID,FlowName,SourceID,TargetID,TriggerEvent,DataEntity,DataFormat,Volume,Frequency,SLA,SecurityClassification,PhaseEvidence
-DF-001,User Authentication,COMP-002,COMP-001,HTTP POST /auth/login,UserCredentials,JSON,Unknown,On-demand,<500ms,Confidential,FR-001 + component-diagram.md COMP-001
-DF-002,Session Storage,COMP-001,DS-002,Post-authentication,SessionToken,Binary,Unknown,On-demand,<100ms,Confidential,DF-001 downstream
-```
-
-### sparx-packages.csv
-Represents the EA package hierarchy.
-
-**CSV Headers:**
-```
-PackageID,PackageName,ParentPackageID,Description,Stereotype
-```
-
-**Example rows:**
-```csv
-PackageID,PackageName,ParentPackageID,Description,Stereotype
-PKG-001,CurrentStateArchitecture,,Root package for current state view,
-PKG-002,ApplicationLayer,PKG-001,Application components,,
-PKG-003,DataLayer,PKG-001,Data stores and schemas,
-PKG-004,IntegrationLayer,PKG-001,External integrations,
-```
-
-### import-guide.md
-
-Write a human-readable guide:
+### import-guide.md Template
 
 ```markdown
-# Sparx EA Import Guide
+# Sparx EA XMI Import Guide
 
 ## Prerequisites
-- Sparx Enterprise Architect 15.x or later
-- CSV Import Add-In enabled
-
-## Import Order
-**IMPORTANT**: Import in this exact order to avoid broken references:
-1. sparx-packages.csv (create package hierarchy first)
-2. sparx-elements.csv (create all elements)
-3. sparx-connectors.csv (create relationships between elements)
-4. sparx-data-flows.csv (create data flows)
+- Sparx Enterprise Architect 15.x or later (supports XMI 2.1)
+- No add-ins required (native XMI import)
 
 ## Import Steps
-1. File → Import/Export → Import CSV
-2. Select CSV file
-3. Map columns: [list column mappings]
-4. Set target package: [recommend specific package]
-5. Click Import
+1. Open Sparx EA or create a new project
+2. **File → Import/Export → Import Package from XMI**
+3. Select `architecture-model.xmi`
+4. Choose import options:
+   - ☑ Import diagrams
+   - ☑ Import tagged values  
+   - ☑ Strip GUIDs (if importing to existing model)
+   - ☐ Ignore namespace (recommended: leave unchecked)
+5. Select target package in Project Browser (or import to root)
+6. Click **Import**
 
 ## Post-Import Configuration
-- Set diagram type to: Component Diagram (Phase 2 results)
-- Set diagram type to: Data Flow Diagram (Phase 2 DFDs)
-- Apply tagged values from ModernizationPriority column for roadmap views
-- Create matrix: Components × Modernization Priority for executive reporting
+1. **Verify Package Hierarchy**:
+   - Navigate to Project Browser → Expand "Current State Architecture"
+   - Confirm packages: Application Layer, Data Layer, Integration Layer, Data Flows
 
-## Validation
+2. **Open Component Diagram**:
+   - Diagrams tab → "Component Diagram - Current State"
+   - If diagram not visible, create new Component Diagram and drag elements from packages
+
+3. **Validate Tagged Values**:
+   - Select any component → Properties → Tags tab
+   - Verify: layer, technology, domain, modernization-priority appear
+
+4. **Create Modernization Views**:
+   - Right-click model → Add → Matrix
+   - Create "Components × Modernization Priority" matrix
+   - Filter by `modernization-priority` tag for roadmap planning
+
+5. **Set Diagram Appearance**:
+   - Component Diagram: Use UML 2.5 Component notation
+   - Data Flow Diagram: Create separate diagram showing DF-XXX flows
+   - Apply Sparx color schemes via Diagram → Appearance → Theme
+
+## Validation Checklist
 After import, verify:
-- [ ] Element count matches: [N] elements expected
-- [ ] Connector count matches: [N] connectors expected  
-- [ ] No orphaned connectors (source/target IDs all resolve)
 - [ ] Package hierarchy visible in Project Browser
+- [ ] Element count: [N] components expected
+- [ ] Connector count: [N] relationships expected
+- [ ] All tagged values present (check sample component)
+- [ ] Component diagram renders without errors
+- [ ] No orphaned connectors (all client/supplier IDs resolve)
+- [ ] Traceability: Each Phase 2 element (COMP-XXX, DS-XXX, DF-XXX) maps to XMI element
+
+## Troubleshooting
+- **Import fails with "Invalid XMI"**: Verify XML well-formedness with validator
+- **Elements imported but no relationships**: Check connector client/supplier IDs match element xmi:id values
+- **Tagged values missing**: Ensure Sparx EA version ≥15.x supports XMI 2.1 extensions
+- **Diagrams not imported**: Sparx proprietary diagram format may not import; recreate diagrams manually from imported elements
+
+## Element Counts (Expected)
+- Components (COMP-XXX): [N]
+- Data Stores (DS-XXX): [N]  
+- External Systems (EXT-XXX): [N]
+- Data Flows (DF-XXX): [N]
+- Connectors (CN-XXX): [N]
+- **Total Elements**: [N]
+- **Total Relationships**: [N]
 ```
 
 ## Completeness Checklist
 
-Before returning:
-- [ ] Every COMP-XXX from Phase 2 has a row in sparx-elements.csv
-- [ ] Every DS-XXX from Phase 2 has a row in sparx-elements.csv  
-- [ ] Every EXT (external system) from Phase 2 has a row in sparx-elements.csv
-- [ ] Every DF-XXX from Phase 2 has a row in sparx-data-flows.csv
-- [ ] Every DF-XXX also has connector rows in sparx-connectors.csv
-- [ ] All ConnectorID SourceElementIDs and TargetElementIDs exist in sparx-elements.csv
-- [ ] No empty required fields in any CSV (ElementID, Name, Type minimum)
+Before writing files:
+- [ ] Every COMP-XXX from Phase 2 has a `<uml:Component>` element
+- [ ] Every DS-XXX from Phase 2 has a `<uml:Component stereotype="database">` element
+- [ ] Every EXT-XXX from Phase 2 has a `<uml:Component stereotype="external">` element
+- [ ] Every DF-XXX from Phase 2 has a `<uml:Dependency stereotype="dataflow">` element
+- [ ] Every connector has valid `client` and `supplier` attributes pointing to existing xmi:id
+- [ ] All elements have required tagged values: layer, technology, domain, modernization-priority
+- [ ] Package hierarchy is complete (root → Application/Data/Integration layers)
+- [ ] XMI validates as well-formed XML
+- [ ] traceability-matrix.md is complete (no gaps)
 - [ ] import-guide.md has accurate element/connector counts
-- [ ] Phase 2 traceability matrix is complete (no gaps)
+
+## XMI Best Practices
+
+1. **ID Consistency**: Use `EAID_` prefix for all xmi:id values (Sparx convention)
+2. **Preserve Phase 2 IDs**: Map COMP-001 → EAID_COMP_001 for traceability
+3. **Comments as Documentation**: Use `<ownedComment>` for descriptions, not just tagged values
+4. **Namespace Declarations**: Include all required UML 2.1 and XMI 2.1 namespaces in root element
+5. **Validate XML**: Ensure well-formed before writing (no unclosed tags, proper escaping)
+6. **Escape Special Characters**: In XML content, escape `<`, `>`, `&`, `"`, `'`
